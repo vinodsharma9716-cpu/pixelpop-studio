@@ -1,0 +1,659 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10111c">
+<title>PIXELPOP STUDIO</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#10111c;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:16px;background:#1b1d30;
+ display:flex;justify-content:space-between;
+ align-items:center;gap:10px;
+}
+.logo{font-size:23px;font-weight:900;color:#a78bfa}
+main{max-width:950px;margin:auto;padding:14px}
+.panel{
+ background:#1b1d30;padding:16px;
+ border-radius:14px;margin:13px 0;
+}
+h2,h3{margin-top:8px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{
+ border:0;padding:11px 14px;border-radius:9px;
+ background:#8b5cf6;color:white;
+ font-weight:bold;cursor:pointer;
+}
+button:active{transform:scale(.97)}
+.tools button{flex:1}
+canvas{
+ width:100%;height:auto;display:block;
+ background:white;border-radius:9px;
+ touch-action:none;cursor:crosshair;
+}
+input[type=color]{
+ height:42px;width:55px;
+ background:none;border:0;cursor:pointer;
+}
+input[type=text]{
+ background:#292b40;color:white;
+ padding:11px;border:1px solid #555;
+ border-radius:8px;max-width:100%;
+}
+input[type=range]{
+ width:100%;accent-color:#a78bfa;
+}
+label{display:block;margin:12px 0 6px}
+.info{color:#b8b8ca;font-size:13px}
+.switch{
+ display:flex;align-items:center;gap:12px;
+ background:#292b40;padding:12px;
+ border-radius:10px;margin:12px 0;
+}
+.switch input{
+ width:22px;height:22px;accent-color:#8b5cf6;
+}
+.palette{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(27px,1fr));
+ gap:5px;max-height:230px;overflow:auto;
+ margin-top:12px;
+}
+.swatch{
+ height:28px;border-radius:5px;
+ border:1px solid #ffffff55;cursor:pointer;
+}
+.swatch.active{outline:3px solid white}
+.mixbox{
+ background:#292b40;padding:14px;
+ border-radius:12px;margin-top:12px;
+}
+.mixpreview{
+ height:85px;border-radius:10px;
+ border:1px solid #ffffff55;
+}
+.colorrow{
+ display:flex;gap:15px;align-items:center;
+ flex-wrap:wrap;
+}
+.footer{text-align:center;color:#888;padding:20px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">✦ PIXELPOP STUDIO</div>
+ <button onclick="downloadArt()">⬇ Export</button>
+</header>
+
+<main>
+
+<h2>Welcome to PixelPop Studio 🎨</h2>
+
+<!-- DRAWING CANVAS -->
+<div class="panel">
+ <h3>My Drawing Canvas</h3>
+ <canvas id="art" width="1200" height="900"></canvas>
+ <p class="info" id="status">Free drawing ready!</p>
+</div>
+
+<!-- MIRROR MODE -->
+<div class="panel">
+
+ <h3>🪞 Mirror Drawing</h3>
+
+ <div class="switch">
+  <input type="checkbox" id="mirror">
+  <label for="mirror" style="margin:0">
+   Enable Mirror Drawing
+  </label>
+ </div>
+
+ <p class="info">
+ Draw on either side and the other side copies
+ your drawing symmetrically.
+ </p>
+
+</div>
+
+<!-- DRAWING TOOLS -->
+<div class="panel">
+
+ <h3>Drawing Tools</h3>
+
+ <div class="tools">
+  <button onclick="setTool('draw')">✏ Draw</button>
+  <button onclick="setTool('erase')">🧽 Eraser</button>
+  <button onclick="undo()">↩ Undo</button>
+  <button onclick="clearArt()">🗑 Clear</button>
+ </div>
+
+ <p id="toolStatus" class="info">Current tool: Draw</p>
+
+ <label>
+ Brush Size: <span id="brushValue">5</span> px
+ </label>
+
+ <input id="brush" type="range"
+ min="1" max="100" value="5">
+
+</div>
+
+<!-- COLOUR PICKER -->
+<div class="panel">
+
+ <h3>🎨 Colour Picker</h3>
+
+ <div class="colorrow">
+  <input type="color" id="picker" value="#8b5cf6">
+  <input type="text" id="hex"
+   value="#8b5cf6" maxlength="7"
+   placeholder="#FFFFFF">
+  <button onclick="useHex()">Apply Colour</button>
+ </div>
+
+ <h3>🌈 2,883 Colour Shades</h3>
+
+ <input type="text" id="search"
+ placeholder="Search HEX colour..."
+ style="width:100%"
+ oninput="showPalette()">
+
+ <div class="palette" id="palette"></div>
+
+ <p class="info" id="count"></p>
+
+ <div class="tools">
+  <button onclick="randomColor()">🎲 Random Colour</button>
+  <button onclick="addMixedColor()">➕ Add Mixed Colour</button>
+ </div>
+
+</div>
+
+<!-- COLOUR BLENDER -->
+<div class="panel">
+
+ <h3>🧪 Colour Blender</h3>
+
+ <div class="colorrow">
+
+  <div>
+   <label>Colour 1</label>
+   <input type="color" id="mix1" value="#ff0000">
+  </div>
+
+  <div>
+   <label>Colour 2</label>
+   <input type="color" id="mix2" value="#0000ff">
+  </div>
+
+ </div>
+
+ <label>
+ Mixing Percentage:
+ <span id="mixPercent">50%</span>
+ </label>
+
+ <input type="range" id="mixAmount"
+ min="0" max="100" value="50">
+
+ <div class="mixbox">
+
+  <p>YOUR NEW COLOUR</p>
+
+  <div class="mixpreview" id="mixPreview"></div>
+
+  <h3 id="mixHex">#800080</h3>
+
+  <div class="tools">
+   <button onclick="useMixedColor()">🖌 Use Colour</button>
+   <button onclick="addMixedColor()">➕ Add to Palette</button>
+   <button onclick="copyMixedColor()">📋 Copy HEX</button>
+  </div>
+
+ </div>
+
+</div>
+
+<!-- EXPORT -->
+<div class="panel">
+ <h3>Save Your Artwork</h3>
+ <button onclick="downloadArt()" style="width:100%">
+ 📥 Download PNG
+ </button>
+</div>
+
+<div class="footer">
+ PIXELPOP STUDIO · Made for Creators
+</div>
+
+</main>
+
+<script>
+
+// ==========================
+// MAIN DRAWING SYSTEM
+// ==========================
+
+const canvas=document.getElementById("art");
+const ctx=canvas.getContext("2d");
+
+let color="#8b5cf6";
+let tool="draw";
+let drawing=false;
+let last=null;
+let history=[];
+let colors=[];
+
+const mirror=document.getElementById("mirror");
+
+function setTool(t){
+ tool=t;
+ document.getElementById("toolStatus").textContent=
+ "Current tool: "+(t==="draw"?"Draw":"Eraser");
+}
+
+// ==========================
+// UNDO SYSTEM
+// ==========================
+
+function saveHistory(){
+ history.push(
+  ctx.getImageData(0,0,canvas.width,canvas.height)
+ );
+
+ if(history.length>20){
+  history.shift();
+ }
+}
+
+function undo(){
+ if(!history.length)return;
+
+ ctx.putImageData(history.pop(),0,0);
+
+ document.getElementById("status").textContent=
+ "Last action undone!";
+}
+
+// ==========================
+// DRAWING POSITION
+// ==========================
+
+function position(e){
+ const rect=canvas.getBoundingClientRect();
+
+ return {
+  x:(e.clientX-rect.left)*canvas.width/rect.width,
+  y:(e.clientY-rect.top)*canvas.height/rect.height
+ };
+}
+
+// ==========================
+// DRAWING ENGINE
+// ==========================
+
+function stroke(a,b){
+
+ const width=canvas.width;
+
+ const brush=Number(
+  document.getElementById("brush").value
+ );
+
+ ctx.lineCap="round";
+ ctx.lineJoin="round";
+ ctx.lineWidth=brush;
+
+ ctx.strokeStyle=
+  tool==="erase"?"#ffffff":color;
+
+ ctx.globalCompositeOperation=
+  tool==="erase"?"destination-out":"source-over";
+
+ // ORIGINAL DRAWING
+
+ ctx.beginPath();
+ ctx.moveTo(a.x,a.y);
+ ctx.lineTo(b.x,b.y);
+ ctx.stroke();
+
+ // MIRROR DRAWING
+
+ if(mirror.checked){
+
+  ctx.save();
+
+  ctx.translate(width,0);
+  ctx.scale(-1,1);
+
+  ctx.beginPath();
+  ctx.moveTo(a.x,a.y);
+  ctx.lineTo(b.x,b.y);
+  ctx.stroke();
+
+  ctx.restore();
+ }
+
+ ctx.globalCompositeOperation="source-over";
+}
+
+// ==========================
+// MOUSE AND TOUCH
+// ==========================
+
+canvas.addEventListener("pointerdown",e=>{
+
+ e.preventDefault();
+
+ saveHistory();
+
+ drawing=true;
+
+ canvas.setPointerCapture(e.pointerId);
+
+ last=position(e);
+
+ stroke(last,last);
+
+ document.getElementById("status").textContent=
+ "Drawing...";
+});
+
+canvas.addEventListener("pointermove",e=>{
+
+ if(!drawing)return;
+
+ e.preventDefault();
+
+ const current=position(e);
+
+ stroke(last,current);
+
+ last=current;
+});
+
+function stopDrawing(){
+ drawing=false;
+ last=null;
+
+ document.getElementById("status").textContent=
+ "Ready to draw!";
+}
+
+canvas.addEventListener("pointerup",stopDrawing);
+canvas.addEventListener("pointercancel",stopDrawing);
+
+// ==========================
+// CLEAR CANVAS
+// ==========================
+
+function clearArt(){
+
+ saveHistory();
+
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ document.getElementById("status").textContent=
+ "Canvas cleared!";
+}
+
+// ==========================
+// BRUSH SIZE
+// ==========================
+
+document.getElementById("brush").oninput=e=>{
+
+ document.getElementById("brushValue").textContent=
+ e.target.value;
+};
+
+// ==========================
+// 2,883 COLOUR GENERATOR
+// ==========================
+
+function hslToHex(h,s,l){
+
+ s/=100;
+ l/=100;
+
+ const a=s*Math.min(l,1-l);
+
+ const f=n=>{
+
+  const k=(n+h/30)%12;
+
+  const c=l-a*Math.max(
+   -1,Math.min(k-3,9-k,1)
+  );
+
+  return Math.round(255*c)
+   .toString(16).padStart(2,"0");
+ };
+
+ return "#"+f(0)+f(8)+f(4);
+}
+
+function generateColors(){
+
+ colors=[];
+
+ for(let h=0;h<360;h+=5){
+
+  for(let s of [35,50,65,80,100]){
+
+   for(let l of [20,30,40,50,60,70,80,90]){
+
+    colors.push(hslToHex(h,s,l));
+
+   }
+  }
+ }
+
+ colors.push("#000000","#ffffff","#808080");
+}
+
+// ==========================
+// SELECT COLOUR
+// ==========================
+
+function setColor(c){
+
+ if(!/^#[0-9a-f]{6}$/i.test(c))return;
+
+ color=c.toLowerCase();
+
+ document.getElementById("picker").value=color;
+ document.getElementById("hex").value=color;
+
+ showPalette();
+}
+
+document.getElementById("picker").addEventListener(
+ "input",e=>setColor(e.target.value)
+);
+
+function useHex(){
+ setColor(document.getElementById("hex").value);
+}
+
+// ==========================
+// COLOUR PALETTE
+// ==========================
+
+function showPalette(){
+
+ const search=document.getElementById("search")
+  .value.toLowerCase();
+
+ const box=document.getElementById("palette");
+
+ box.innerHTML="";
+
+ let shown=0;
+
+ for(const c of colors){
+
+  if(search&&!c.includes(search))continue;
+
+  const el=document.createElement("div");
+
+  el.className="swatch"+(
+   c===color?" active":""
+  );
+
+  el.style.background=c;
+  el.title=c;
+
+  el.onclick=()=>setColor(c);
+
+  box.appendChild(el);
+
+  shown++;
+ }
+
+ document.getElementById("count").textContent=
+ shown+" shades displayed · "+
+ colors.length+" total shades";
+}
+
+function randomColor(){
+
+ setColor(
+  colors[Math.floor(Math.random()*colors.length)]
+ );
+}
+
+// ==========================
+// COLOUR BLENDER
+// ==========================
+
+function blendColors(){
+
+ const c1=document.getElementById("mix1").value;
+ const c2=document.getElementById("mix2").value;
+
+ const amount=Number(
+  document.getElementById("mixAmount").value
+ )/100;
+
+ const rgb1=[1,3,5].map(i=>
+  parseInt(c1.slice(i,i+2),16)
+ );
+
+ const rgb2=[1,3,5].map(i=>
+  parseInt(c2.slice(i,i+2),16)
+ );
+
+ const mixed="#"+rgb1.map((v,i)=>
+  Math.round(v*(1-amount)+rgb2[i]*amount)
+   .toString(16).padStart(2,"0")
+ ).join("");
+
+ document.getElementById("mixPreview")
+  .style.background=mixed;
+
+ document.getElementById("mixHex")
+  .textContent=mixed.toUpperCase();
+
+ document.getElementById("mixPercent")
+  .textContent=Math.round(amount*100)+"%";
+
+ return mixed;
+}
+
+function useMixedColor(){
+ setColor(blendColors());
+}
+
+function addMixedColor(){
+
+ const mixed=blendColors().toLowerCase();
+
+ if(!colors.includes(mixed)){
+  colors.push(mixed);
+ }
+
+ setColor(mixed);
+}
+
+function copyMixedColor(){
+
+ const mixed=blendColors().toUpperCase();
+
+ if(navigator.clipboard &&
+    window.isSecureContext){
+
+  navigator.clipboard.writeText(mixed);
+
+ }else{
+
+  const input=document.createElement("textarea");
+
+  input.value=mixed;
+  document.body.appendChild(input);
+  input.select();
+
+  document.execCommand("copy");
+
+  input.remove();
+ }
+}
+
+// Update blender live
+
+["mix1","mix2","mixAmount"].forEach(id=>{
+
+ document.getElementById(id)
+  .addEventListener("input",blendColors);
+
+});
+
+// ==========================
+// DOWNLOAD PNG
+// ==========================
+
+function downloadArt(){
+
+ const out=document.createElement("canvas");
+
+ out.width=canvas.width;
+ out.height=canvas.height;
+
+ const o=out.getContext("2d");
+
+ o.fillStyle="#ffffff";
+
+ o.fillRect(0,0,out.width,out.height);
+
+ o.drawImage(canvas,0,0);
+
+ const a=document.createElement("a");
+
+ a.download="pixelpop-studio-art.png";
+
+ a.href=out.toDataURL("image/png");
+
+ a.click();
+}
+
+// ==========================
+// START APP
+// ==========================
+
+generateColors();
+showPalette();
+blendColors();
+
+</script>
+
+</body>
+</html>
